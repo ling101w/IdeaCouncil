@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IdeaCouncil - 产品想法评审</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 页面1：输入页 -->
+<div id="page-input" class="page active">
+    <div class="hero">
+        <h1>IdeaCouncil</h1>
+        <p>把模糊的产品想法，变成可执行的 MVP 方案</p>
+    </div>
+
+    <div class="form-group">
+        <label>你的产品想法</label>
+        <textarea id="idea-input" placeholder="用一句话描述你的产品想法，比如：我想做一个 AI 辅助的产品创意完善 agent"></textarea>
+    </div>
+
+    <div class="form-group">
+        <label>你的目标</label>
+        <select id="goal-select">
+            <option value="创业">创业</option>
+            <option value="比赛">比赛</option>
+            <option value="作品集">作品集</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>你的资源（可多选）</label>
+        <div class="tags" id="constraint-tags">
+            <span class="tag" data-value="单人开发">单人开发</span>
+            <span class="tag" data-value="有团队">有团队</span>
+            <span class="tag" data-value="会开发">会开发</span>
+            <span class="tag" data-value="不会开发">不会开发</span>
+            <span class="tag" data-value="两周时间">两周时间</span>
+            <span class="tag" data-value="有限预算">有限预算</span>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>评审团模式 <span style="color:#64748b;font-weight:400;font-size:0.88rem;">（可选：选 2-5 位人物代替默认角色）</span></label>
+        <div class="char-mode-toggle">
+            <button class="char-mode-btn active" id="btn-mode-role" onclick="setCharMode('role')">🧩 默认角色评审</button>
+            <button class="char-mode-btn" id="btn-mode-char" onclick="setCharMode('character')">🎭 人物评审团</button>
+        </div>
+        <div id="char-picker" class="char-picker hidden">
+            <p class="char-hint">选 2–5 位，他们将从各自的认知框架评审你的想法</p>
+            <div id="char-cards" class="char-cards"></div>
+        </div>
+    </div>
+
+    <button class="btn-primary" id="btn-start" onclick="analyzeIdea()">分析想法 →</button>
+</div>
+
+<!-- 页面2：澄清页 -->
+<div id="page-clarify" class="page">
+    <div class="clarify-header">
+        <button class="btn-back" onclick="showPage('page-input')">← 返回修改</button>
+        <h2>完善你的想法</h2>
+        <p>根据你的描述，我们需要了解几个关键信息</p>
+    </div>
+
+    <div id="clarify-summary-box" class="clarify-summary"></div>
+
+    <div id="clarify-questions-container"></div>
+
+    <button class="btn-primary" id="btn-submit-clarify" onclick="submitClarification()">开始评审 →</button>
+</div>
+
+<!-- 页面2.5：预览页 -->
+<div id="page-preview" class="page">
+    <div class="preview-header">
+        <button class="btn-back" onclick="backToClarify()">← 返回补充</button>
+        <h2>初步方案预览</h2>
+        <p>确认无误后进入评审，或在下方补充修正意见</p>
+    </div>
+
+    <div id="preview-plan-box"></div>
+
+    <div class="card preview-correction-card">
+        <h3 style="font-size:0.95rem;margin-bottom:12px;color:#94a3b8;font-weight:500;">💬 有需要修正或补充的？</h3>
+        <textarea id="corrections-input" placeholder="例如：目标用户应该是大学生而不是职场人；商业模式应该偏 B2B..."></textarea>
+        <div class="preview-actions">
+            <button class="btn-secondary" id="btn-reiterate" onclick="reiteratePreview()">重新优化 ↻</button>
+            <button class="btn-primary" id="btn-start-review" onclick="startReviewFromPreview()">进入评审 →</button>
+        </div>
+    </div>
+</div>
+
+<!-- 页面3：过程页 -->
+<div id="page-process" class="page">
+    <div class="process-header">
+        <h2>评审进行中</h2>
+        <p>五位评审官正在独立分析你的想法...</p>
+    </div>
+
+    <div class="steps-bar" id="steps-bar">
+        <div class="step-item" data-step="clarify_idea">
+            <div class="step-dot">1</div>
+            <div class="step-label">澄清想法</div>
+        </div>
+        <div class="step-item" data-step="first_opinions">
+            <div class="step-dot">2</div>
+            <div class="step-label">独立评审</div>
+        </div>
+        <div class="step-item" data-step="peer_review">
+            <div class="step-dot">3</div>
+            <div class="step-label">互相质疑</div>
+        </div>
+        <div class="step-item" data-step="revision">
+            <div class="step-dot">4</div>
+            <div class="step-label">修正观点</div>
+        </div>
+        <div class="step-item" data-step="judge_synthesis">
+            <div class="step-dot">5</div>
+            <div class="step-label">Judge裁决</div>
+        </div>
+        <div class="step-item" data-step="action_plan">
+            <div class="step-dot">6</div>
+            <div class="step-label">行动方案</div>
+        </div>
+    </div>
+
+    <div id="step-detail" class="step-detail">
+        <div class="loading-text"><span class="spinner"></span> 等待开始...</div>
+    </div>
+</div>
+
+<!-- 页面4：结果页 -->
+<div id="page-result" class="page">
+
+    <!-- 决策卡 -->
+    <div id="decision-card" class="decision-card"></div>
+
+    <!-- 报告标题 + 导出 -->
+    <div class="export-bar">
+        <h2 class="report-title">评审报告</h2>
+        <div class="export-btns">
+            <button class="btn-export" onclick="exportMarkdown()">⬇ Markdown</button>
+            <button class="btn-export btn-export-pdf" onclick="exportPDF()">🖨 PDF</button>
+        </div>
+    </div>
+
+    <!-- 风险雷达（CSS 条形） -->
+    <div class="card" id="card-risk">
+        <h3><span class="icon">📊</span> 风险雷达</h3>
+        <div id="risk-bars" class="bar-chart"></div>
+    </div>
+
+    <!-- 冲突矩阵 -->
+    <div class="card" id="card-conflict">
+        <h3><span class="icon">⚡</span> 冲突矩阵</h3>
+        <div id="conflict-matrix" class="conflict-grid"></div>
+    </div>
+
+    <!-- Idea 梳理 -->
+    <div class="card" id="card-summary">
+        <h3><span class="icon">💡</span> Idea 梳理</h3>
+        <div id="summary-content"></div>
+    </div>
+
+    <!-- 五位评审意见 -->
+    <div class="card" id="card-opinions">
+        <h3><span class="icon">👥</span> 五位评审意见</h3>
+        <div class="agent-cards" id="opinions-content"></div>
+    </div>
+
+    <!-- Judge 裁决详情 -->
+    <div class="card" id="card-judge">
+        <h3><span class="icon">⚖️</span> Judge 裁决详情</h3>
+        <div id="judge-content"></div>
+    </div>
+
+    <!-- 行动路线图 -->
+    <div class="card" id="card-roadmap">
+        <h3><span class="icon">🗺️</span> 行动路线图</h3>
+        <div id="roadmap-content" class="roadmap-grid"></div>
+    </div>
+
+    <!-- MVP 建议 -->
+    <div class="card" id="card-mvp">
+        <h3><span class="icon">🎯</span> MVP 建议</h3>
+        <div id="mvp-content"></div>
+    </div>
+
+    <!-- 7 天行动计划 -->
+    <div class="card" id="card-plan">
+        <h3><span class="icon">📅</span> 7 天行动计划</h3>
+        <div id="plan-content"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:32px;">
+        <button class="btn-back" onclick="goBack()">← 评审新想法</button>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
